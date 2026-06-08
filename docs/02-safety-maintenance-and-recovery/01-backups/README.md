@@ -1,43 +1,46 @@
 # Backups
 
-This section explains how to create backups of the Unitree Go1 subsystems before making changes to the robot software, SDKs, network configuration, ROS/ROS2 workspaces, or camera-related tools.
-
-Status: draft, pending laboratory validation.
-
-# Backups
-
 ## Purpose
 
 This section documents how to create backups of the Unitree Go1 subsystems before modifying software, SDKs, ROS/ROS2 workspaces, camera tools, network settings, or system configuration.
 
-The goal is to provide a safe and reproducible backup workflow for laboratory work.
+The goal is to provide a safe, reproducible, and laboratory-tested backup workflow for users working with the robot.
 
-This procedure was partially validated in the laboratory on 2026-06-03.
+This procedure was validated in the laboratory within the tested scope on 2026-06-03.
 
 ---
 
-## Status
+## Validation Status
 
-Status: **Partially validated in laboratory**
+Status: **Lab validated within tested scope**
+
+The backup workflow was validated for the following systems:
+
+* Master / Raspberry Pi side through `pi@192.168.12.1`.
+* Head Nano through `unitree@192.168.123.13`.
+* Body Nano through `unitree@192.168.123.14`.
 
 The following procedures were tested successfully:
 
 * Master node inventory backup.
 * Master network configuration backup.
-* Master essential home directory backup.
+* Master essential `/home/pi` backup.
 * Head Nano inventory backup.
 * Head Nano camera-related backup.
 * Body Nano inventory backup.
 * Body Nano camera-related backup.
 * Archive verification using `tar -tzf`.
 * SHA256 checksum generation and verification.
-* Local extraction test on the host PC.
+* Local extraction dry-run on the host PC.
 
-The following procedures were not fully validated:
+The following procedures remain pending or intentionally untested:
 
-* Full `/home/pi` backup.
-* Abdomen Nano backup.
-* Full disk image / SD card clone.
+* Abdomen Nano backup at `192.168.123.15`, because valid SSH credentials were not available.
+* Full `/home/pi` backup, because the attempted archive produced a truncated file.
+* Full disk image / SD card clone, because this requires a separate validated imaging procedure.
+* Live restore over system files, because restore tests were intentionally limited to safe dry-runs.
+
+During later laboratory sessions, the robot also showed unstable power behavior and unexpected shutdowns. Because of this, additional validation was limited and some procedures are documented as pending rather than presented as fully tested.
 
 ---
 
@@ -72,19 +75,21 @@ ip
 shasum
 ```
 
+The validated backup workflow does not overwrite files on the robot. It only reads files, creates archives, transfers them to the host PC, and verifies them.
+
 ---
 
 ## Backup Scope
 
 The Unitree Go1 is a multi-computer system. A complete backup strategy should consider the master computer and the onboard vision nodes.
 
-| Subsystem                    |        IP Address | Access Tested             | Backup Status          |
-| ---------------------------- | ----------------: | ------------------------- | ---------------------- |
-| Master / Raspberry Pi side   |    `192.168.12.1` | `pi@192.168.12.1`         | Validated              |
-| Master / high-level computer | `192.168.123.161` | `unitree@192.168.123.161` | Password not validated |
-| Head Nano                    |  `192.168.123.13` | `unitree@192.168.123.13`  | Validated              |
-| Body Nano                    |  `192.168.123.14` | `unitree@192.168.123.14`  | Validated              |
-| Abdomen Nano                 |  `192.168.123.15` | Ping worked, SSH failed   | Pending                |
+| Subsystem                    |        IP Address | Access Tested                            | Backup Status          |
+| ---------------------------- | ----------------: | ---------------------------------------- | ---------------------- |
+| Master / Raspberry Pi side   |    `192.168.12.1` | `pi@192.168.12.1`                        | Validated              |
+| Master / high-level computer | `192.168.123.161` | `unitree@192.168.123.161`                | Password not validated |
+| Head Nano                    |  `192.168.123.13` | `unitree@192.168.123.13`                 | Validated              |
+| Body Nano                    |  `192.168.123.14` | `unitree@192.168.123.14`                 | Validated              |
+| Abdomen Nano                 |  `192.168.123.15` | Ping worked, SSH credentials unavailable | Pending                |
 
 ---
 
@@ -361,7 +366,7 @@ ssh unitree@192.168.123.13
 
 ### Head Nano Inventory
 
-```bash
+````bash
 NODE_NAME="nano_head_192.168.123.13"
 NODE_IP="192.168.123.13"
 NODE_USER="unitree"
@@ -371,7 +376,22 @@ mkdir -p "$NODE_NAME"
 ssh -o ConnectTimeout=10 $NODE_USER@$NODE_IP "
 echo '===== DATE ====='
 date
-echo '===== HOSTNAME ====='
+ test:
+
+```text
+Permission denied
+````
+
+This occurred for some ROS cache files. The essential backup was still considered valid because the important folders and files were included and the archive passed extraction tests.
+
+Laboratory status: **Validated**
+
+---
+
+## Head Nano Backup
+
+### Validatedecho '===== HOSTNAME ====='
+
 hostname
 echo '===== KERNEL ====='
 uname -a
@@ -388,7 +408,8 @@ lsblk
 echo '===== CAMERA PROCESSES ====='
 ps aux | grep -E 'point_cloud_node|mqttControlNode|live_human_pose' | grep -v grep || true
 " | tee "$NODE_NAME/inventory.txt"
-```
+
+````
 
 Laboratory observations:
 
@@ -398,7 +419,7 @@ OS: Ubuntu 18.04.5 LTS
 Kernel: 4.9.201-tegra
 Disk usage: approximately 86% used
 Camera processes: point_cloud_node and mqttControlNode were running
-```
+````
 
 Laboratory status: **Validated**
 
@@ -539,13 +560,11 @@ The Abdomen Nano at:
 
 responded to ping during laboratory testing.
 
-However, SSH access using:
+However, SSH access using the available credentials did not work:
 
 ```bash
 ssh unitree@192.168.123.15
 ```
-
-did not accept the tested password.
 
 Current status:
 
@@ -553,7 +572,10 @@ Current status:
 Ping: OK
 SSH: Not validated
 Backup: Pending
+Reason: Valid credentials were not available during laboratory testing
 ```
+
+This does not invalidate the backup workflow. It only means this node could not be included in the tested scope.
 
 ---
 
@@ -661,19 +683,19 @@ Total backup folder size: approximately 441 MB
 
 ## Final Laboratory Validation Summary
 
-| Component                     | Procedure                    | Status                 |
-| ----------------------------- | ---------------------------- | ---------------------- |
-| Master `192.168.12.1`         | Inventory                    | Validated              |
-| Master `192.168.12.1`         | Network configuration backup | Validated              |
-| Master `192.168.12.1`         | Full `/home/pi` backup       | Failed / Not validated |
-| Master `192.168.12.1`         | Essential `/home/pi` backup  | Validated              |
-| Head Nano `192.168.123.13`    | Inventory                    | Validated              |
-| Head Nano `192.168.123.13`    | Camera-related backup        | Validated with warning |
-| Body Nano `192.168.123.14`    | Inventory                    | Validated              |
-| Body Nano `192.168.123.14`    | Camera-related backup        | Validated with warning |
-| Abdomen Nano `192.168.123.15` | SSH access and backup        | Pending                |
-| Local restore dry-run         | Extraction on host PC        | Validated              |
-| Full disk image               | SD card / disk clone         | Not tested             |
+| Component                     | Procedure                    | Status                             |
+| ----------------------------- | ---------------------------- | ---------------------------------- |
+| Master `192.168.12.1`         | Inventory                    | Validated                          |
+| Master `192.168.12.1`         | Network configuration backup | Validated                          |
+| Master `192.168.12.1`         | Full `/home/pi` backup       | Failed / Not validated             |
+| Master `192.168.12.1`         | Essential `/home/pi` backup  | Validated                          |
+| Head Nano `192.168.123.13`    | Inventory                    | Validated                          |
+| Head Nano `192.168.123.13`    | Camera-related backup        | Validated with warning             |
+| Body Nano `192.168.123.14`    | Inventory                    | Validated                          |
+| Body Nano `192.168.123.14`    | Camera-related backup        | Validated with warning             |
+| Abdomen Nano `192.168.123.15` | SSH access and backup        | Pending due to missing credentials |
+| Local restore dry-run         | Extraction on host PC        | Validated                          |
+| Full disk image               | SD card / disk clone         | Not tested                         |
 
 ---
 
@@ -701,6 +723,21 @@ Only documentation should be committed to GitLab.
 
 ---
 
+## Known Limitations
+
+The following limitations affected laboratory validation:
+
+* The robot showed unstable power behavior during later sessions.
+* The robot powered off unexpectedly during some tests.
+* Abdomen Nano SSH access could not be validated because valid credentials were not available.
+* Online internet access was not stable enough to support update-related validation.
+* Full disk image backup was not tested because it requires a separate safe imaging procedure.
+* Full `/home/pi` backup was attempted but produced a truncated archive.
+
+These limitations are documented to avoid presenting untested procedures as validated.
+
+---
+
 ## Open Questions
 
 The following items remain pending:
@@ -711,5 +748,5 @@ The following items remain pending:
 * Locate and document black box logs.
 * Decide whether full disk image backups are required.
 * Define a safe SD card or disk imaging procedure.
-* Confirm whether a more complete `/home/pi` backup can be performed using a different method.
+* Confirm whether a more complete `/home/pi` backup can be performed using a different method, such as `rsync`.
 * Automate the validated backup process with a script.
