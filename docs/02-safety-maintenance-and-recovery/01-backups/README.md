@@ -6,8 +6,6 @@ This section documents how to create backups of the Unitree Go1 subsystems befor
 
 The goal is to provide a safe, reproducible, and laboratory-tested backup workflow for users working with the robot.
 
-This procedure was validated in the laboratory within the tested scope on 2026-06-03.
-
 ---
 
 ## Validation Status
