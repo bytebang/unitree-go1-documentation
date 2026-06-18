@@ -11,7 +11,7 @@ It is based on:
 * Expected robotics perception pipelines
 * Standard ROS2 image transport conventions
 
-⚠️ This is **not a validated implementation**, but a proposed design ready for future deployment when camera access is fully confirmed.
+This is **not a validated implementation**, but a proposed design ready for future deployment when camera access is fully confirmed.
 
 ---
 
