@@ -211,10 +211,3 @@ If unsure → do NOT modify system.
 Prefer observation over intervention.
 ```
 
----
-
-## End of Part 1
-
-Next section:
-
-👉 **Logs and Debugging**
